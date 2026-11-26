@@ -1,0 +1,17 @@
+name: Source-free admission wave 2
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/source-free-admission-wave2.yml'
+permissions: {}
+jobs:
+  admission:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Execute source-free capacity canary
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'ATTO_SOURCE_FREE_ADMISSION_PASS\n'
+          test -n "$RUNNER_OS"
