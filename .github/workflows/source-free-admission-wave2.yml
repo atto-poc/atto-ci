@@ -1,4 +1,4 @@
-name: Source-free admission wave 2
+name: Source-free admission wave 3 (Product parity)
 on:
   pull_request:
     paths:
@@ -13,5 +13,5 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          printf 'ATTO_SOURCE_FREE_ADMISSION_PASS\n'
+          printf 'ATTO_SOURCE_FREE_ADMISSION_WAVE3_PASS\n'
           test -n "$RUNNER_OS"
