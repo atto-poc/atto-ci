@@ -1,3 +1,0 @@
-export pub main;
-export pub fnc main;
-fnc main(): int { return 42; }

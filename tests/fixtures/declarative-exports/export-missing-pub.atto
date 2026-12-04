@@ -1,2 +1,0 @@
-export main;
-fnc main(): int { return 42; }

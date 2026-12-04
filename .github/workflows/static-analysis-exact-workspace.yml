@@ -1,0 +1,44 @@
+name: Exact public static-analysis workspace qualification
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  workspace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify immutable carrier and exact source subtree
+        id: identity
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          test "$(git rev-parse HEAD:source)" = d43ea8fbfd91f1d354158c87889a426f0acb1518
+          git log -1 --format='%H %T'
+          printf '%s\n' 'SOURCE_HEAD=043d44152423b392715e0e243963060be77abbdf' 'SOURCE_TREE=d43ea8fbfd91f1d354158c87889a426f0acb1518'
+          rustc --version
+          cargo --version
+      - name: Formatting
+        working-directory: source
+        run: cargo fmt --all -- --check
+      - name: Focused lexical boundary tests
+        if: always() && steps.identity.outcome == 'success'
+        working-directory: source
+        run: cargo test --locked -p ores-analysis source_preflight::tests
+      - name: Full workspace tests
+        if: always() && steps.identity.outcome == 'success'
+        working-directory: source
+        run: cargo test --locked --workspace --all-targets
+      - name: Clippy strict diagnostics
+        if: always() && steps.identity.outcome == 'success'
+        working-directory: source
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - name: Verify tracked source unchanged
+        if: always() && steps.identity.outcome == 'success'
+        run: git diff --exit-code HEAD -- source
