@@ -19,9 +19,9 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$HEAD_SHA"
-          test "$(git rev-parse HEAD:source)" = d43ea8fbfd91f1d354158c87889a426f0acb1518
+          test "$(git rev-parse HEAD:source)" = 067336442608248dbfeaae0b02cc88fd591ee801
           git log -1 --format='%H %T'
-          printf '%s\n' 'SOURCE_HEAD=043d44152423b392715e0e243963060be77abbdf' 'SOURCE_TREE=d43ea8fbfd91f1d354158c87889a426f0acb1518'
+          printf '%s\n' 'SOURCE_HEAD=b07daa49180e19d781f04e5b16da277338636737' 'SOURCE_TREE=067336442608248dbfeaae0b02cc88fd591ee801'
           rustc --version
           cargo --version
       - name: Formatting
