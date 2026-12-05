@@ -1,0 +1,50 @@
+name: Alternate formal proof execution (public fixtures only)
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  proofs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install and identify solver
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          z3 --version
+      - name: Prove one-limb carry and borrow plus mutation witnesses
+        run: |
+          set -euo pipefail
+          sha256sum proofs/limb-bitvector-v1.smt2
+          actual="$(z3 -T:90 proofs/limb-bitvector-v1.smt2)"
+          printf '%s\n' "$actual"
+          expected="$(printf 'unsat\nunsat\nsat\nunsat\nunsat\nsat\n')"
+          test "$actual" = "$expected"
+      - name: Prove multi-limb composition through 512 bits
+        run: |
+          set -euo pipefail
+          sha256sum proofs/limb-composition-v1.smt2
+          actual="$(z3 -T:90 proofs/limb-composition-v1.smt2)"
+          printf '%s\n' "$actual"
+          expected="$(printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\n')"
+          test "$actual" = "$expected"
+      - name: Prove repayment waterfall and serialization model
+        run: |
+          set -euo pipefail
+          sha256sum proofs/repayment-linearization-v1.smt2
+          actual="$(z3 -T:90 proofs/repayment-linearization-v1.smt2)"
+          printf '%s\n' "$actual"
+          expected="$(printf 'unsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nunsat\n')"
+          test "$actual" = "$expected"
+      - name: Prove finite-width repayment and rejection atomicity
+        run: |
+          set -euo pipefail
+          sha256sum proofs/repayment-machine-width-v1.smt2
+          actual="$(z3 -T:90 proofs/repayment-machine-width-v1.smt2)"
+          printf '%s\n' "$actual"
+          expected="$(printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n')"
+          test "$actual" = "$expected"
