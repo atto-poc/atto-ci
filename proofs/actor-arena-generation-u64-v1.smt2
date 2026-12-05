@@ -8,6 +8,7 @@
 (define-fun ZERO () (_ BitVec 64) #x0000000000000000)
 (define-fun ONE () (_ BitVec 64) #x0000000000000001)
 (define-fun MAX () (_ BitVec 64) #xffffffffffffffff)
+(declare-const mutantNextGen (_ BitVec 64))
 (define-fun allocated () Bool (and (distinct oldGen ZERO) (distinct oldGen MAX)))
 (assert (and (distinct oldGen ZERO) (= leaseGen oldGen)))
 (define-fun safeNext () (_ BitVec 64) (bvadd oldGen ONE))
@@ -72,17 +73,17 @@
 (pop)
 ; M2: allocator that reuses old generation aliases stale tokens.
 (push)
-(assert (and (distinct oldGen ZERO) (= nextGen oldGen)))
+(assert (and (distinct oldGen ZERO) (= mutantNextGen oldGen)))
 (check-sat)
 (pop)
 ; M3: removing exhaustion guard permits allocation at MAX.
 (push)
-(assert (and (= oldGen MAX) (= nextGen (bvadd oldGen ONE))))
+(assert (and (= oldGen MAX) (= mutantNextGen (bvadd oldGen ONE))))
 (check-sat)
 (pop)
 ; M4: a stale lease can match when generations are reused.
 (push)
-(assert (and (= leaseGen oldGen) (= nextGen oldGen) (= leaseGen nextGen)))
+(assert (and (= leaseGen oldGen) (= mutantNextGen oldGen) (= leaseGen mutantNextGen)))
 (check-sat)
 (pop)
 ; M5: if generation equality is omitted, a stale release can be misrouted.
