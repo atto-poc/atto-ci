@@ -37,7 +37,7 @@
 ; 4. Duplicate release cannot release an already settled token.
 (push)(assert (and validOldRelease oldLease1))(check-sat)(pop)
 ; 5. Old arena cannot free while its own lease remains live.
-(push)(assert (and oldRetired oldLeaseLive oldFreed1))(check-sat)(pop)
+(push)(assert (and oldRetired oldLease1 oldFreed1))(check-sat)(pop)
 ; 6. Final release of retired old arena reclaims inline.
 (push)(assert (and oldRetired oldLeaseLive (= oldCount 1) (not oldFreed) releaseOld (not oldFreed1)))(check-sat)(pop)
 ; 7. Releasing old token cannot free active new arena.
