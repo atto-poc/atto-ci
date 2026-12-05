@@ -44,7 +44,18 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum proofs/repayment-machine-width-v1.smt2
-          actual="$(z3 -T:90 proofs/repayment-machine-width-v1.smt2)"
-          printf '%s\n' "$actual"
-          expected="$(printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n')"
+          set +e
+          z3 -T:90 proofs/repayment-machine-width-v1.smt2 >"$RUNNER_TEMP/repayment.out" 2>"$RUNNER_TEMP/repayment.err"
+          rc=$?
+          set -e
+          echo "Z3_EXIT=$rc"
+          echo "Z3_STDOUT_BEGIN"
+          cat "$RUNNER_TEMP/repayment.out"
+          echo "Z3_STDOUT_END"
+          echo "Z3_STDERR_BEGIN"
+          cat "$RUNNER_TEMP/repayment.err"
+          echo "Z3_STDERR_END"
+          test "$rc" -eq 0
+          actual="$(cat "$RUNNER_TEMP/repayment.out")"
+          expected="$(printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n')"
           test "$actual" = "$expected"
