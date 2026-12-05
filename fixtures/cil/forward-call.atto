@@ -1,2 +1,0 @@
-pub fnc main() : int { return add_one(41); }
-pub fnc add_one(int n) -> int { return n + 1; }
