@@ -64,7 +64,7 @@
       (or (distinct paid-interest quantity) (distinct paid-principal ZERO)))
  (and (bvugt quantity interest)
       (or (distinct paid-interest interest)
-          (distinct paid-principal (bvsub quantity interest)))))
+          (distinct paid-principal (bvsub quantity interest))))))
 (check-sat)
 (pop)
 (push)
