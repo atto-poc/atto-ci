@@ -57,5 +57,5 @@ jobs:
           echo "Z3_STDERR_END"
           test "$rc" -eq 0
           actual="$(cat "$RUNNER_TEMP/repayment.out")"
-          expected="$(printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n')"
+          expected="$(printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n')"
           test "$actual" = "$expected"
