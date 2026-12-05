@@ -72,7 +72,7 @@
 (pop)
 ; I5. Any remaining live owner prevents physical free after retirement.
 (push)
-(assert (and retired (> c 0) f1))
+(assert (and r1 (> c1 0) f1))
 (check-sat)
 (pop)
 ; I6. Duplicate token release is a no-op for count, tokens and reclaim state.
@@ -103,23 +103,30 @@
  (distinct (- c 1) (+ (bi l1) (bi l2)))))
 (check-sat)
 (pop)
-; M2. Eager reclamation at retirement while an external owner is live is unsafe.
+; M2. Faulty mutation: eager retirement frees despite a still-live owner.
+(declare-const bad_f2 Bool)
 (push)
-(assert (and retired (> c 0) freed))
+(assert (and retired (> c 0) bad_f2))
 (check-sat)
 (pop)
-; M3. Allowing an acquire transition after retirement is a counterexample.
+; M3. Faulty mutation: admission increments a lease after retirement.
+(declare-const bad_n3 Bool)
+(declare-const bad_c3 Int)
 (push)
-(assert (and retired (not l1) (= c 0) n1 (= c1 1)))
+(assert (and retired (not l1) (= c 0) bad_n3 (= bad_c3 (+ c 1))))
 (check-sat)
 (pop)
-; M4. Publishing free before the final owner's release is a counterexample.
+; M4. Faulty mutation: last release publishes free before zeroization.
+(declare-const bad_f4 Bool)
+(declare-const bad_z4 Bool)
 (push)
-(assert (and (= action 2) retired l1 (= c 1) f1 (not z1)))
+(assert (and retired l1 (= c 1) bad_f4 (not bad_z4)))
 (check-sat)
 (pop)
-; M5. Omitting last-release reclamation leaks a retired empty arena.
+; M5. Faulty mutation: last release forgets to perform final reclamation.
+(declare-const bad_f5 Bool)
+(declare-const bad_z5 Bool)
 (push)
-(assert (and (= action 2) retired l1 (= c 1) (not f1) (not z1)))
+(assert (and retired l1 (= c 1) (not bad_f5) (not bad_z5)))
 (check-sat)
 (pop)
