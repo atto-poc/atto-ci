@@ -19,5 +19,5 @@ jobs:
           sha256sum proofs/actor-arena-incarnation-isolation-v1.smt2
           actual="$(z3 -T:60 proofs/actor-arena-incarnation-isolation-v1.smt2)"
           printf '%s\n' "$actual"
-          expected="$(printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\nsat\n')"
+          expected="$(printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\nsat\n')"
           test "$actual" = "$expected"
