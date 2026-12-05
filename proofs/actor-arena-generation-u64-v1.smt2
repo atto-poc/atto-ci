@@ -11,6 +11,7 @@
 (define-fun allocated () Bool (and (distinct oldGen ZERO) (distinct oldGen MAX)))
 (assert (and (distinct oldGen ZERO) (= leaseGen oldGen)))
 (define-fun safeNext () (_ BitVec 64) (bvadd oldGen ONE))
+(assert (= nextGen safeNext))
 (define-fun nextAllowed () Bool (and allocated (bvugt safeNext oldGen)))
 (define-fun releaseMatchesNew () Bool (= leaseGen nextGen))
 ; 1. Safe allocated generation strictly advances.
