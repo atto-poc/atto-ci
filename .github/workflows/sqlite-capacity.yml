@@ -1,0 +1,23 @@
+name: Source-free SQLite capacity
+on:
+  push:
+    branches: ['ci/sqlite-source-free-capacity-20261207-def8c8ce']
+permissions: {}
+jobs:
+  capacity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Execute independent synthetic test
+        run: |
+          python3 - <<'PY'
+          import sqlite3
+          db=sqlite3.connect(':memory:')
+          db.execute('create table t(x)')
+          db.execute('insert into t values (42)')
+          db.commit()
+          db.execute('insert into t values (43)')
+          db.rollback()
+          assert db.execute('select x from t').fetchall()==[(42,)]
+          print('PASS')
+          PY
