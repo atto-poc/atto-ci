@@ -1,0 +1,52 @@
+name: Current checked i32 native profiles
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/current-checked-i32.yml'
+permissions:
+  contents: read
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Exact public Rust candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init source
+          git -C source -c credential.helper= -c http.extraHeader= fetch --depth=1 https://github.com/atto-lang/atto-source.rs.git 21a814b1b847a49880dea1e8e24a8a0dd87af191
+          git -C source checkout --detach FETCH_HEAD
+          cd source
+          test "$(git rev-parse HEAD)" = 21a814b1b847a49880dea1e8e24a8a0dd87af191
+          test "$(git rev-parse 'HEAD^{tree}')" = 362487f8f86994e089ecfbdc91b23c42c25165c9
+          test "$(git hash-object native/tests/checked_i32_square_boundary.rs)" = 1d1aaf37338fe0fb4f72c0a60028459812584b01
+          test "$(git hash-object native/tests/fixtures/checked-i32-guarded-guest-v1.json)" = feb5b7b3ddeb226af4a96005c87be33821390470
+          cargo test --locked --manifest-path native/Cargo.toml --test checked_i32_square_boundary --test checked_i32_static_native --test checked_i32_guarded_native --test checked_i32_straightline -- --nocapture | tee "$RUNNER_TEMP/rust.log"
+          grep -F 'CHECKED_I32_SQUARE_BOUNDARY_PASS values=37 traps=2 static_denials=1' "$RUNNER_TEMP/rust.log"
+          grep -F 'GUARDED_I32_NATIVE_STATIC_PASS values=90 static_denials=8' "$RUNNER_TEMP/rust.log"
+          grep -F 'GUARDED_I32_NATIVE_RUNTIME_PASS values=90 traps=8' "$RUNNER_TEMP/rust.log"
+          git diff --exit-code HEAD --
+          git log -1 --format='EXECUTED_SOURCE_HEAD_TREE %H %T'
+  llvm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - run: sudo apt-get update && sudo apt-get install -y llvm-19-dev clang-19 binutils
+      - name: Current public LLVM runtime and static profile
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init source
+          git -C source -c credential.helper= -c http.extraHeader= fetch --depth=1 https://github.com/atto-lang/atto-source.llvm.git d6294214ce76051de70b9c5381b389df0b72a152
+          git -C source checkout --detach FETCH_HEAD
+          cd source
+          test "$(git rev-parse HEAD)" = d6294214ce76051de70b9c5381b389df0b72a152
+          test "$(git rev-parse 'HEAD^{tree}')" = 82014c84456d3ddd69e0ff210b7767614e4b0abf
+          test "$(git hash-object tests/fixtures/checked-i32-guarded-guest-v1.json)" = feb5b7b3ddeb226af4a96005c87be33821390470
+          cmake -S . -B build-i32 -DBUILD_TESTING=OFF -DLLVM_DIR="$(llvm-config-19 --cmakedir)" -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-i32 --target oreslang-llvmc --parallel 2
+          node tests/checked_i32_optin_native.mjs build-i32/oreslang-llvmc clang-19
+          node tests/checked_i32_static_optin_native.mjs build-i32/oreslang-llvmc clang-19
+          git diff --exit-code HEAD --
+          git log -1 --format='EXECUTED_SOURCE_HEAD_TREE %H %T'
