@@ -1,0 +1,8 @@
+name: Source-free compiler capacity
+on: [push]
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: node --version && node -e 'if (2+2 !== 4) process.exit(1)'
