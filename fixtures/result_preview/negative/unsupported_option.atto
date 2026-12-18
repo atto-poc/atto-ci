@@ -1,1 +1,0 @@
-pub fnc main(): Result<Option<int>,Error> { return trap value(); }

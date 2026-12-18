@@ -1,52 +1,51 @@
-> **AI agent instructions (organization-wide):** Before working on code, issues, or pull requests, read and follow the [organization `AGENTS.md`](https://github.com/atto-lang/.github/blob/main/AGENTS.md), including its **merge-first stealth-development policy**. Honor any repository-local `AGENTS.md`, explicit holds, and GitHub-enforced rules.
+# atto-static-analysis.rs
 
-# atto-source.net
+Static analysis and source diagnostics for AttoLang programs.
 
-AttoLang compiler backend targeting .NET CIL and Native AOT on Windows and Linux.
+## Purpose
 
-## Canonical AttoLang naming and specification
+Analyze source semantics, ownership violations, and cross-backend diagnostics.
 
-This is the canonical [atto-source.net](https://github.com/atto-lang/atto-source.net) home. Use `.atto` source, `atto-*` names, and `https://github.com/atto-lang/atto-source.net.git` for Git remotes. Historical naming is not part of current usage documentation.
+## Repository responsibilities
 
-- **Normative contract:** [atto-spec](https://github.com/atto-lang/atto-spec), including the versioned ownership, borrowing, equality, lifetime, effects and module-constant contracts. New implementation work must use these specs, not old backend examples.
-- **Guest parity:** [atto-platform-conformance](https://github.com/atto-lang/atto-platform-conformance) and [atto-compilers-parity-testing](https://github.com/atto-lang/atto-compilers-parity-testing). Pin the exact source/tree and toolchain; distinguish passed, failed, unsupported and not-executed outcomes.
-- **Shared and target requirements:** [atto-common-source](https://github.com/atto-lang/atto-common-source) and [atto-target-profiles](https://github.com/atto-lang/atto-target-profiles). Parser-only acceptance and host-only tests do not prove guest execution.
+- Keep interfaces, schemas, and behavior documented in a backend-neutral form where applicable.
+- Use test fixtures and reproducible evidence to distinguish proposed behavior from implemented behavior.
+- Record breaking changes, migration notes, and dependencies on other AttoLang components.
 
-## Scope
+## Validation
 
-This repository is the AttoLang ecosystem home for:
+Validation should rely on checked-in tests and exact-commit CI results. When reporting parity, distinguish **passed**, **failed**, **unsupported**, and **not executed**. Avoid inferring guest-runtime support from host-only tests.
 
-- CIL lowering, Native AOT workflows, actor runtime integration, and platform contract tests.
-- Compatibility with the [canonical language specification](https://github.com/atto-lang/atto-spec) where applicable.
-- Evidence-based tests, benchmark results, and cross-backend conformance reporting.
+## Status and development
 
-## Architecture and compatibility
+This README records the intended role of this repository; it is not a claim of feature completeness. Consult the source tree and workflow files for actual implementation and verified build commands. Contributions should preserve compatibility with the canonical language contract.
 
-AttoLang is designed around actors, explicit ownership, and portable concurrency semantics. Backend-specific optimizations must not silently change the shared language contract. Runtime capabilities, target restrictions, and unsupported features should be documented explicitly.
+## Ecosystem
 
-## Building and testing
-
-Consult the checked-in source tree and CI workflows for verified commands and supported targets. Add target-specific build instructions and exact-head execution results as they become available; do not treat a passing host-unit test as proof of guest-language conformance.
-
-## Project status
-
-This README describes the repository's intended responsibilities. Feature support and release readiness must be established from implementation, tests, and CI evidence rather than this description alone.
-
-## Related repositories
-
-- [AttoLang organization](https://github.com/atto-lang)
+- [AttoLang](https://github.com/atto-lang)
 - [Language specification](https://github.com/atto-lang/atto-spec)
-- [Platform conformance](https://github.com/atto-lang/atto-platform-conformance)
-- [Commercial infrastructure](https://github.com/atto-co)
+- [Cross-platform conformance](https://github.com/atto-lang/atto-platform-conformance)
 
 ## Repository ownership and contribution routing
 
-**Belongs here:** .NET/CIL backend, NativeAOT compilation, explicit dotnet host-library imports, actor arenas and lifecycle implementation, and .NET-specific compiler tests.
+**Belongs here:** Static source analysis, lint rules, source-level diagnostics, ownership/effect checks and deterministic finding formats.
 
-**Belongs elsewhere:** Java/Graal host imports, LLVM lowering and portable language semantics belong in atto-source.java, atto-source.llvm and atto-spec respectively.
+**Belongs elsewhere:** Canonical rule definitions belong in atto-spec; emitting target code belongs in compiler repos; code formatting belongs in atto-format.
 
-**Security and portability boundary:** Do not equate NativeAOT with zero GC: require ownership/capability checks, bounded actor-local heaps/stacks, deterministic reclamation and executed negative tests.
+**Security and portability boundary:** No autofix may introduce implicit conversions or mutate ownership. Include safe/unsafe negative fixtures, precise spans, false-positive regressions and no host execution of analyzed code.
 
-AttoLang is the canonical project identity; use `.atto` and `atto-*` names in current documentation. Do not duplicate normative semantics from [atto-spec](https://github.com/atto-lang/atto-spec).
+AttoLang is the public name; preserve existing Oreslang/.ores compatibility and use canonical .atto for new portable library source. This README defines scope, not feature readiness.
 
-**Evidence gate:** record exact compiler/runtime head and tree, target/toolchain, nonzero executed steps, positive and negative guest results, and explicit passed/failed/unsupported/not-executed states. Host-only CI and `steps=[]` do not establish guest support. README scope is not a feature-completeness claim.
+**Acceptance:** name the exact source SHA/tree, runtime/toolchain, positive and negative checks and execution receipt before claiming support. Host-only tests and empty CI steps do not prove guest execution.
+
+## Source preflight (draft)
+
+The `src/lib.rs` preflight is a dependency-free **lexical input gate**, not a
+parser or proof of compiler support. It rejects inputs above 1 MiB, NUL bytes,
+nested block comments deeper than 1,024, and unterminated comments or quoted
+literals. Diagnostics carry zero-based UTF-8 byte offsets and one-based lines
+and byte columns (not UTF-16 editor positions).
+
+Run `cargo test --offline --all-targets` with a Rust toolchain. No code from
+the analyzed source is executed. Template interpolation, semantic ownership,
+types and target-specific admission remain the compiler's responsibility.
