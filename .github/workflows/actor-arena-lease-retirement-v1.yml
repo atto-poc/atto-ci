@@ -1,0 +1,23 @@
+name: ActorArena lease retirement transition proof
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Execute lifecycle transition proof and mutation witnesses
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          z3 --version
+          sha256sum proofs/actor-arena-lease-retirement-v1.smt2
+          actual="$(z3 -T:60 proofs/actor-arena-lease-retirement-v1.smt2)"
+          printf '%s\n' "$actual"
+          expected="$(printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\nsat\n')"
+          test "$actual" = "$expected"
