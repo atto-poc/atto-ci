@@ -1,0 +1,48 @@
+name: Java shared checked i32 with source-free runner probe
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/checked-i32-java-shared-runner.yml'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Source-free runner probe
+        run: echo RUNNER_CANARY_PASS
+      - name: Fetch exact public source
+        run: |
+          set -euo pipefail
+          git init source
+          git -C source -c credential.helper= -c http.extraHeader= fetch --depth=1 https://github.com/atto-lang/atto-source.java.git 4f631f3da5e43895e14db385f9e8913c9043e9b8
+          git -C source checkout --detach FETCH_HEAD
+          test "$(git -C source rev-parse HEAD)" = 4f631f3da5e43895e14db385f9e8913c9043e9b8
+          test "$(git -C source rev-parse 'HEAD^{tree}')" = b6eba3361f5558adf7cdacd07f7f3f05fb15409a
+          test -z "$(git -C source status --porcelain)"
+          git -C source log -1 --format='SOURCE_HEAD_TREE %H %T'
+      - uses: graalvm/setup-graalvm@27b360dbb857524eaf0b4c4cef364d38e5b4f173
+        with:
+          version: '25.3'
+          java-version: '25'
+          distribution: graalvm
+      - name: Compile and execute exact shared corpus
+        working-directory: source
+        run: |
+          set -euo pipefail
+          test "$(git hash-object src/test/resources/conformance/checked-i32-guarded-guest-v1.json)" = feb5b7b3ddeb226af4a96005c87be33821390470
+          test "$(git hash-object src/test/java/dev/oreslang/CheckedI32SharedGuestCorpusTest.java)" = 64fdb6ffe813ca02557de7cdea7cab4f5089e4ab
+          mvn -B -ntp -DfailIfNoTests=true '-Dtest=CheckedI32SharedGuestCorpusTest,CheckedI32PrimitiveCompilerTest,CheckedI32BranchRefinementTest,CheckedI32CompoundRefinementTest,CheckedI32CallSummaryTest,ConditionalCleanupGuestTraceTest' test | tee "$RUNNER_TEMP/shared.log"
+          grep -F 'CHECKED_I32_SHARED_POSITIVE_PASS sources=10 values=90 blob=feb5b7b3ddeb226af4a96005c87be33821390470' "$RUNNER_TEMP/shared.log"
+          grep -F 'CHECKED_I32_SHARED_NEGATIVE_PASS sources=8 blob=feb5b7b3ddeb226af4a96005c87be33821390470' "$RUNNER_TEMP/shared.log"
+          test -f target/surefire-reports/TEST-dev.oreslang.ConditionalCleanupGuestTraceTest.xml
+      - name: Verify unchanged source
+        if: always()
+        working-directory: source
+        run: |
+          set -euo pipefail
+          git diff --exit-code HEAD --
+          test "$(git rev-parse HEAD)" = 4f631f3da5e43895e14db385f9e8913c9043e9b8
+          test "$(git rev-parse 'HEAD^{tree}')" = b6eba3361f5558adf7cdacd07f7f3f05fb15409a
+          git log -1 --format='EXECUTED_SOURCE_HEAD_TREE %H %T'

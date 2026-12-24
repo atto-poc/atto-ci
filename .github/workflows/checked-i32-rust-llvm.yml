@@ -1,0 +1,54 @@
+name: Exact public Rust and LLVM checked-i32 qualification
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/checked-i32-rust-llvm.yml'
+permissions:
+  contents: read
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Runner admission
+        run: echo RUNNER_EXECUTED
+      - name: Exact public Rust admission probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init source
+          git -C source -c credential.helper= -c http.extraHeader= fetch --depth=1 https://github.com/atto-lang/atto-source.rs.git c0817cc62e56bbfbc61c5ef99c24fbfba3bf53bc
+          git -C source checkout --detach FETCH_HEAD
+          cd source
+          test "$(git rev-parse HEAD)" = c0817cc62e56bbfbc61c5ef99c24fbfba3bf53bc
+          test "$(git rev-parse 'HEAD^{tree}')" = dda5f729a9c8c4ee9ef2523484f085a952b7b113
+          test "$(git hash-object native/tests/fixtures/checked-i32-guarded-guest-v1.json)" = feb5b7b3ddeb226af4a96005c87be33821390470
+          rustc --version
+          cargo --version
+          cargo test --locked --manifest-path native/Cargo.toml --test checked_i32_shared_admission -- --nocapture | tee "$RUNNER_TEMP/rust-i32.log"
+          grep -F 'CHECKED_I32_ADMISSION_GAP sources=18 native_guest_execution=0' "$RUNNER_TEMP/rust-i32.log"
+          git diff --exit-code HEAD --
+          git log -1 --format='EXECUTED_SOURCE_HEAD_TREE %H %T'
+  llvm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Runner admission
+        run: echo RUNNER_EXECUTED
+      - run: sudo apt-get update && sudo apt-get install -y llvm-dev clang binutils
+      - name: Exact public LLVM compiler and native execution
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init source
+          git -C source -c credential.helper= -c http.extraHeader= fetch --depth=1 https://github.com/atto-lang/atto-source.llvm.git 8c6d63c3600dc71846915490ac9b6306d1e3f238
+          git -C source checkout --detach FETCH_HEAD
+          cd source
+          test "$(git rev-parse HEAD)" = 8c6d63c3600dc71846915490ac9b6306d1e3f238
+          test "$(git rev-parse 'HEAD^{tree}')" = 5d885b57904b38ae980c1dc8d7bf6fe45ddd720b
+          test "$(git hash-object tests/fixtures/checked-i32-guarded-guest-v1.json)" = feb5b7b3ddeb226af4a96005c87be33821390470
+          cmake -S . -B build-i32 -DBUILD_TESTING=OFF -DLLVM_DIR="$(llvm-config --cmakedir)" -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-i32 --target oreslang-llvmc --parallel 2
+          node tests/checked_i32_shared_native.mjs build-i32/oreslang-llvmc clang
+          git diff --exit-code HEAD --
+          git log -1 --format='EXECUTED_SOURCE_HEAD_TREE %H %T'
